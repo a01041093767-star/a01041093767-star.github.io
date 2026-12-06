@@ -719,6 +719,14 @@
             <span class="stat-num" id="totalArrestCount" style="color:var(--gold);">0</span>
           </div>
         </div>
+        <div style="display:flex; gap:8px; margin-top:2px;">
+          <button class="btn-reset" id="exportRecBtn" type="button" style="flex:1;">📋 기록 복사</button>
+          <button class="btn-reset" id="importToggleBtn" type="button" style="flex:1;">📥 기록 불러오기</button>
+        </div>
+        <div id="recTransferBox" style="display:none; gap:8px; margin-top:2px;">
+          <input class="name-input" id="recTransferInput" type="text" placeholder="DONG|시험|영창|게이지|오늘시험|오늘영창" autocomplete="off" />
+          <button class="btn-save" id="importApplyBtn" type="button">적용</button>
+        </div>
       </section>
 
       <!-- Watchlist Card -->
@@ -1343,6 +1351,58 @@ document.getElementById("examPlus").addEventListener("click", () => adjustCount(
 document.getElementById("examMinus").addEventListener("click", () => adjustCount("donggul_exams_count", "donggul_total_exams", -1));
 document.getElementById("arrestPlus").addEventListener("click", () => adjustCount("donggul_arrests_count", "donggul_total_arrests", 1));
 document.getElementById("arrestMinus").addEventListener("click", () => adjustCount("donggul_arrests_count", "donggul_total_arrests", -1));
+
+document.getElementById("exportRecBtn").addEventListener("click", async () => {
+  const code = [
+    "DONG",
+    getSaved("donggul_total_exams", "0"),
+    getSaved("donggul_total_arrests", "0"),
+    getSaved("donggul_promo_exams", "0"),
+    getSaved("donggul_exams_count", "0"),
+    getSaved("donggul_arrests_count", "0")
+  ].join("|");
+  const box = document.getElementById("recTransferBox");
+  const inp = document.getElementById("recTransferInput");
+  box.style.display = "flex";
+  inp.value = code;
+  try {
+    await navigator.clipboard.writeText(code);
+    showToast("기록 코드 복사 완료!");
+  } catch (e) {
+    inp.select();
+    showToast("아래 코드를 복사해 주세요");
+  }
+});
+
+document.getElementById("importToggleBtn").addEventListener("click", () => {
+  const box = document.getElementById("recTransferBox");
+  const inp = document.getElementById("recTransferInput");
+  box.style.display = box.style.display === "none" ? "flex" : "none";
+  if (box.style.display === "flex") {
+    inp.value = "";
+    inp.focus();
+  }
+});
+
+document.getElementById("importApplyBtn").addEventListener("click", () => {
+  const raw = document.getElementById("recTransferInput").value.trim();
+  const parts = raw.split("|");
+  if (parts.length < 3 || parts[0] !== "DONG") {
+    showToast("형식이 맞지 않아요 (DONG|...)");
+    return;
+  }
+  const nums = parts.slice(1).map(v => Math.max(0, parseInt(v, 10) || 0));
+  localStorage.setItem("donggul_total_exams", String(nums[0]));
+  localStorage.setItem("donggul_total_arrests", String(nums[1]));
+  if (nums.length >= 3) localStorage.setItem("donggul_promo_exams", String(nums[2]));
+  if (nums.length >= 4) localStorage.setItem("donggul_exams_count", String(nums[3]));
+  if (nums.length >= 5) localStorage.setItem("donggul_arrests_count", String(nums[4]));
+  localStorage.setItem("donggul_init_total_55_v1", "1");
+  localStorage.setItem("donggul_init_total_arrests_10_v1", "1");
+  document.getElementById("recTransferBox").style.display = "none";
+  render();
+  showToast(`적용 완료: 시험 ${nums[0]} · 영창 ${nums[1]}`);
+});
 
 document.getElementById("cmdList").innerHTML = COMMANDS.map(c =>
   `<div class="cmd-row">
