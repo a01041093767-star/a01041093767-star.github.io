@@ -1189,14 +1189,17 @@ function render() {
   document.getElementById("totalExamCount").textContent = totalExams;
   document.getElementById("totalArrestCount").textContent = totalArrests;
 
+  // 로블록스에서 실제 계급을 받아 온 뒤에만 진급 판정 (첫 화면 기본값 때문에 헛진급 알림이 뜨지 않게)
   const prevRankKey = "donggul_last_rank_v2_" + (robloxUser || "default");
-  const prevRank = getSaved(prevRankKey, "");
-  if (rank.name && prevRank && prevRank !== rank.name) {
-    localStorage.setItem("donggul_promo_exams", "0");
-    showToast(`🎉 ${rank.name} 진급! 시험 게이지 초기화됨`);
-  }
-  if (rank.name) {
-    localStorage.setItem(prevRankKey, rank.name);
+  if (init && init.ok) {
+    const prevRank = getSaved(prevRankKey, "");
+    if (rank.name && prevRank && prevRank !== rank.name) {
+      localStorage.setItem("donggul_promo_exams", "0");
+      showToast(`🎉 ${rank.name} 진급! 시험 게이지 초기화됨`);
+    }
+    if (rank.name) {
+      localStorage.setItem(prevRankKey, rank.name);
+    }
   }
 
   // 현재 계급에서 진급하기 위한 시험 게이지
