@@ -1103,6 +1103,10 @@ function syncDailyReset() {
     localStorage.setItem("donggul_total_exams", "55");
     localStorage.setItem("donggul_init_total_55_v1", "1");
   }
+  if (!localStorage.getItem("donggul_init_total_arrests_10_v1")) {
+    localStorage.setItem("donggul_total_arrests", "10");
+    localStorage.setItem("donggul_init_total_arrests_10_v1", "1");
+  }
   const today = todayKST();
   const lastDate = localStorage.getItem("donggul_last_date");
   if (!lastDate) {
