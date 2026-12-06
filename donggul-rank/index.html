@@ -1099,6 +1099,10 @@ function todayKST() {
 }
 
 function syncDailyReset() {
+  if (!localStorage.getItem("donggul_init_total_55_v1")) {
+    localStorage.setItem("donggul_total_exams", "55");
+    localStorage.setItem("donggul_init_total_55_v1", "1");
+  }
   const today = todayKST();
   const lastDate = localStorage.getItem("donggul_last_date");
   if (!lastDate) {
