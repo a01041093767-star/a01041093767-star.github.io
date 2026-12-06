@@ -1,0 +1,27 @@
+{
+  "name": "동굴부대 내 계급",
+  "short_name": "동굴부대",
+  "description": "동굴부대 실시간 계급판 · 로블록스 계급 자동 연동",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b110d",
+  "theme_color": "#0b110d",
+  "icons": [
+    {
+      "src": "icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

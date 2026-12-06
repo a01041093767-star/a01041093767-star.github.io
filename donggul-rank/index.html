@@ -1,0 +1,1506 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>동굴부대 내 계급</title>
+<meta name="description" content="동굴부대 실시간 계급판 · 로블록스 계급 자동 연동">
+<meta name="theme-color" content="#0b110d">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-180.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="동굴부대">
+<style>
+  :root {
+    --bg: #0c110d;
+    --surface: #151d16;
+    --surface-2: #1c271e;
+    --border: rgba(163, 190, 140, 0.18);
+    --text: #eef3ea;
+    --muted: #93a392;
+    --gold: #e4bd4e;
+    --gold-dim: rgba(228, 189, 78, 0.16);
+    --green: #4ade80;
+    --green-dim: rgba(74, 222, 128, 0.14);
+    --red: #f87171;
+    --blue: #60a5fa;
+  }
+
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #eef2ec;
+      --surface: #ffffff;
+      --surface-2: #f4f7f2;
+      --border: rgba(45, 62, 42, 0.14);
+      --text: #172017;
+      --muted: #5a6959;
+      --gold: #b8860b;
+      --gold-dim: rgba(184, 134, 11, 0.12);
+      --green: #16a34a;
+      --green-dim: rgba(22, 163, 74, 0.1);
+      --red: #dc2626;
+      --blue: #2563eb;
+    }
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Pretendard, -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height: 1.45;
+    overflow-x: hidden;
+  }
+
+  .wrap {
+    max-width: 820px;
+    margin: 0 auto;
+    padding: calc(16px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 4px 2px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .brand-logos {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  .logo-img {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    object-fit: cover;
+    border: 1px solid var(--border);
+    background: #141a14;
+  }
+
+  .logo-img.sub {
+    width: 24px;
+    height: 24px;
+    margin-left: -6px;
+    border-radius: 6px;
+  }
+
+  .brand-title {
+    font-family: "Do Hyeon", Pretendard, sans-serif;
+    font-size: 18px;
+    letter-spacing: 0.4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sync-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: var(--green-dim);
+    color: var(--green);
+    border: 1px solid rgba(74, 222, 128, 0.3);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .sync-btn.loading { opacity: 0.6; }
+
+  .dot-live {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 8px var(--green);
+    flex-shrink: 0;
+  }
+
+  /* Hero ID Card */
+  .id-card {
+    background: linear-gradient(145deg, var(--surface) 0%, var(--surface-2) 100%);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 20px 18px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
+  }
+
+  .id-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 88% 15%, var(--gold-dim), transparent 55%);
+    pointer-events: none;
+  }
+
+  .id-grid {
+    display: grid;
+    grid-template-columns: 96px 1fr;
+    gap: 16px;
+    align-items: center;
+    position: relative;
+    z-index: 1;
+  }
+
+  .insignia-box {
+    width: 96px;
+    height: 112px;
+    border-radius: 14px;
+    background: rgba(0, 0, 0, 0.24);
+    border: 1.5px solid var(--gold);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
+    box-shadow: inset 0 0 18px rgba(228, 189, 78, 0.08);
+    position: relative;
+  }
+
+  .insignia-badge {
+    position: absolute;
+    bottom: -8px;
+    right: -8px;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    border: 1.5px solid var(--gold);
+    background: #131a13;
+    object-fit: cover;
+  }
+
+  @media (prefers-color-scheme: light) {
+    .insignia-box { background: #1d261d; }
+  }
+
+  .id-meta {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .unit-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--green);
+    letter-spacing: 0.4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .rank-name-row {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .rank-big {
+    font-family: "Black Han Sans", "Do Hyeon", sans-serif;
+    font-size: 38px;
+    line-height: 1.05;
+    color: var(--gold);
+    letter-spacing: 1px;
+  }
+
+  .tier-tag {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    background: rgba(128, 128, 128, 0.14);
+    padding: 3px 8px;
+    border-radius: 6px;
+  }
+
+  .soldier-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 2px;
+  }
+
+  .soldier-name {
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    border-bottom: 1px dashed var(--muted);
+    padding-bottom: 1px;
+  }
+
+  .roblox-sub {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .tdc-role-line {
+    font-size: 12px;
+    color: var(--gold);
+    font-weight: 600;
+  }
+
+  .perms-box {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .perm-chip {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 8px;
+    background: var(--green-dim);
+    color: var(--green);
+  }
+
+  .perm-chip.warn {
+    background: var(--gold-dim);
+    color: var(--gold);
+  }
+
+  /* Quick Promote / Demote */
+  .action-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 14px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .btn {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: Pretendard, sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 12px 14px;
+    border-radius: 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: transform 0.08s ease, opacity 0.15s ease;
+  }
+
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.38; cursor: not-allowed; }
+
+  .btn-promote {
+    background: var(--gold);
+    color: #151912;
+    border-color: transparent;
+  }
+
+  /* Section Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .card-title {
+    font-family: "Do Hyeon", Pretendard, sans-serif;
+    font-size: 17px;
+    letter-spacing: 0.3px;
+  }
+
+  .card-sub {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* Unit Selector */
+  .unit-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .unit-btn {
+    flex: 1 1 calc(50% - 4px);
+    min-width: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 9px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 700;
+    opacity: 1;
+    -webkit-text-fill-color: currentColor;
+    cursor: default;
+  }
+
+  .unit-btn.active {
+    background: var(--gold-dim);
+    color: var(--gold);
+    border-color: var(--gold);
+  }
+
+  .unit-mini-logo {
+    width: 18px;
+    height: 18px;
+    border-radius: 4px;
+    object-fit: cover;
+  }
+
+  /* Rank Ladder */
+  .ladder {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    gap: 8px;
+  }
+
+  .rank-item {
+    padding: 9px 6px;
+    border-radius: 11px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.12s ease;
+  }
+
+  .rank-item.passed {
+    color: var(--text);
+    border-color: rgba(74, 222, 128, 0.28);
+  }
+
+  .rank-item.current {
+    background: var(--gold);
+    color: #141811;
+    border-color: var(--gold);
+    font-weight: 800;
+    box-shadow: 0 4px 12px var(--gold-dim);
+  }
+
+  /* Counter Row */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .stat-box {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .stat-label {
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .stat-ctrl {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .stat-num {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--text);
+  }
+
+  .mini-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  /* Commands */
+  .cmd-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .cmd-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+  }
+
+  .cmd-code {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--gold);
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  .cmd-desc {
+    font-size: 12px;
+    color: var(--muted);
+    text-align: right;
+  }
+
+  /* Inline Name Editor */
+  .name-editor {
+    display: none;
+    gap: 8px;
+    margin-top: 10px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .name-editor.open { display: flex; }
+
+  .name-input {
+    flex: 1;
+    min-width: 0;
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--gold);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(22px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(20px);
+    background: #1e293b;
+    color: #fff;
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.2s ease;
+    z-index: 50;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  @media (min-width: 680px) {
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      align-items: start;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top-bar">
+    <div class="brand">
+      <div class="brand-logos">
+        <img class="logo-img" src="ca_logo.png" alt="Cave Army Command 로고">
+        <img class="logo-img sub" src="tdc_logo.png" alt="TDC 교육사령부 로고">
+      </div>
+      <span class="brand-title">동굴부대 · 실시간 계급판</span>
+    </div>
+    <button class="sync-btn" id="syncBtn" type="button">
+      <span class="dot-live"></span>
+      <span id="syncText">실시간 동기화</span>
+    </button>
+  </div>
+
+  <!-- Hero ID Card -->
+  <section class="id-card">
+    <div class="id-grid">
+      <div class="insignia-box">
+        <div id="insigniaBox" aria-label="계급장"></div>
+        <img class="insignia-badge" id="unitLogoBadge" src="tdc_logo.png" alt="부대 마크">
+      </div>
+      <div class="id-meta">
+        <div class="unit-label" id="unitLabel">육군교육사령부 (TDC)</div>
+        <div class="rank-name-row">
+          <span class="rank-big" id="rankName">상사</span>
+          <span class="tier-tag" id="tierTag">부사관 · 사령부</span>
+        </div>
+        <div class="soldier-row">
+          <span class="soldier-name" id="soldierName" title="눌러서 로블록스 아이디 변경">kitsune</span>
+          <span class="roblox-sub" id="robloxSub">@UnityLollipop0310</span>
+        </div>
+        <div class="tdc-role-line" id="tdcRoleLine">[상사] | Master Sergeant</div>
+      </div>
+    </div>
+
+    <div class="name-editor" id="nameEditor">
+      <input class="name-input" id="nameInput" type="text" maxlength="32" placeholder="로블록스 닉네임 (예: UnityLollipop0310)">
+      <button class="btn btn-promote" id="saveNameBtn" type="button" style="padding: 9px 14px;">연동</button>
+    </div>
+
+    <div class="perms-box" id="permsBox"></div>
+
+    <div class="action-row">
+      <button class="btn btn-promote" id="refreshNowBtn" type="button" style="grid-column: 1 / -1;">🔄 지금 바로 로블록스 계급 새로고침</button>
+    </div>
+  </section>
+
+  <!-- Unit Switch -->
+  <section class="card">
+    <div class="card-head">
+      <span class="card-title">🎖️ 소속 보직</span>
+      <span class="card-sub">로블록스 그룹 자동 연동 🔒</span>
+    </div>
+    <div class="unit-grid" id="unitGrid"></div>
+  </section>
+
+  <div class="two-col">
+    <!-- Non-Command & Command Rank Ladders -->
+    <section class="card">
+      <div class="card-head">
+        <span class="card-title">📊 사령부 계급표</span>
+        <span class="card-sub" id="progressText">7 / 19단계</span>
+      </div>
+      <div class="ladder" id="ladder"></div>
+
+      <div class="card-head" style="margin-top:8px; padding-top:12px; border-top:1px solid var(--border);">
+        <span class="card-title">🪖 비사령부 계급표</span>
+        <span class="card-sub">민간인 ~ 장교 (11단계)</span>
+      </div>
+      <div class="ladder" id="nonCmdLadder"></div>
+
+      <!-- Rank Detail Box -->
+      <div id="rankDetailBox" style="margin-top:8px; padding:14px; border-radius:14px; background:var(--surface-2); border:1px solid var(--gold); display:flex; gap:12px; align-items:flex-start;">
+        <div id="detailInsignia" style="width:52px; height:62px; border-radius:10px; background:#141a14; border:1px solid var(--border); display:flex; align-items:center; justify-content:center; flex-shrink:0;"></div>
+        <div style="min-width:0; flex:1;">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <strong id="detailName" style="font-size:16px; color:var(--gold);">상사</strong>
+            <span id="detailTier" class="tier-tag">부사관 · 사령부</span>
+          </div>
+          <p id="detailDesc" style="margin:6px 0 0; font-size:13px; color:var(--text); line-height:1.5;"></p>
+        </div>
+      </div>
+    </section>
+
+    <div style="display:flex; flex-direction:column; gap:14px;">
+      <!-- Activity Counter -->
+      <section class="card">
+        <div class="card-head">
+          <span class="card-title">📝 오늘의 복무 기록</span>
+          <span class="card-sub">매일 자정(00:00) 자동 초기화</span>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">오늘 진행한 시험</span>
+            <div class="stat-ctrl">
+              <button class="mini-btn" id="examMinus" type="button">−</button>
+              <span class="stat-num" id="examCount">0</span>
+              <button class="mini-btn" id="examPlus" type="button">+</button>
+            </div>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">오늘 영창 / 석방</span>
+            <div class="stat-ctrl">
+              <button class="mini-btn" id="arrestMinus" type="button">−</button>
+              <span class="stat-num" id="arrestCount">0</span>
+              <button class="mini-btn" id="arrestPlus" type="button">+</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Promotion Progress Card -->
+      <section class="card" id="promoCard">
+        <div class="card-head">
+          <span class="card-title" id="promoTitle">🎯 다음 진급 시험 게이지</span>
+          <button class="mini-btn" id="promoResetBtn" type="button" style="width:auto; padding:0 8px; font-size:11px;">초기화</button>
+        </div>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+          <span id="promoGoalLabel" style="font-size:13px; color:var(--muted); font-weight:600;">목표: 소위 (19번)</span>
+          <span id="promoRatio" style="font-family:'JetBrains Mono', monospace; font-size:16px; font-weight:800; color:var(--gold);">0 / 19</span>
+        </div>
+        <div style="height:10px; border-radius:999px; background:var(--surface-2); border:1px solid var(--border); overflow:hidden;">
+          <div id="promoBar" style="height:100%; width:0%; background:linear-gradient(90deg, var(--gold), var(--green)); transition:width 0.2s ease;"></div>
+        </div>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <span id="promoHint" style="font-size:12px; color:var(--green); font-weight:600;">오늘 시험 + 누르면 같이 올라가요</span>
+          <div style="display:flex; gap:6px;">
+            <button class="mini-btn" id="promoMinus" type="button">−</button>
+            <button class="mini-btn" id="promoPlus" type="button">+</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Total Record Card -->
+      <section class="card">
+        <div class="card-head">
+          <span class="card-title">🏆 총 복무 기록</span>
+          <span class="card-sub">누적 · 초기화 안 됨</span>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">총 진행한 시험</span>
+            <span class="stat-num" id="totalExamCount" style="color:var(--gold);">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">총 영창 / 석방</span>
+            <span class="stat-num" id="totalArrestCount" style="color:var(--gold);">0</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Watchlist Card -->
+      <section class="card" id="watchCard">
+        <div class="card-head">
+          <span class="card-title">👀 친구 · 부대원 진급 감시</span>
+          <span class="card-sub">15초마다 자동 확인</span>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <input class="name-input" id="watchInput" type="text" placeholder="친구 로블록스 아이디 입력" autocomplete="off" />
+          <button class="btn-save" id="watchAddBtn" type="button">추가</button>
+        </div>
+        <div id="watchAlertBox" style="display:none; padding:10px 12px; border-radius:10px; background:var(--green-dim); border:1px solid var(--green); color:var(--green); font-size:13px; font-weight:700;"></div>
+        <div id="watchList" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </section>
+
+      <!-- Commands -->
+      <section class="card">
+        <div class="card-head">
+          <span class="card-title">⚡ 사령부 빠른 명령어</span>
+          <span class="card-sub">길게 눌러서 복사</span>
+        </div>
+        <div class="cmd-list" id="cmdList"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const UNITS = [
+  { id: "TDC", label: "육군교육사령부 (TDC)", logo: "tdc_logo.png" },
+  { id: "CA", label: "동굴부대 본부 (CA)", logo: "ca_logo.png" },
+  { id: "MP", label: "군사경찰 (MP)", logo: "ca_logo.png" },
+  { id: "IPSSF", label: "국제평화지원단 (IPSSF)", logo: "ca_logo.png" },
+  { id: "NONCMD", label: "비사령부", logo: "ca_logo.png" }
+];
+
+const RANKS = [
+  { name: "이등병", tier: "병 · 사령부", kind: "bar", count: 1, promoExams: 2, perms: ["비사령부 시험 진행", "사령부 기본 명령어"], desc: "모집시험이나 스카웃으로 사령부(TDC/MP)에 막 합류한 첫 계급이에요. 비사령부 인원들의 진급 시험을 진행할 수 있어요. (진급 기준: 시험 2번)" },
+  { name: "일등병", tier: "병 · 사령부", kind: "bar", count: 2, promoExams: 3, perms: ["비사령부 시험 진행", "사령부 기본 명령어"], desc: "기초 사령부 근무에 익숙해지는 단계예요. 비사령부 시험 진행과 기본 사령부 명령어를 사용해 부대 업무를 보조해요. (진급 기준: 시험 3번)" },
+  { name: "상등병", tier: "병 · 사령부", kind: "bar", count: 3, promoExams: 5, perms: ["비사령부 시험 진행", "MP 게이트 근무"], desc: "MP는 게이트 경계·치안 유지, TDC는 비사령부 교육·시험 진행을 본격적으로 맡는 중간 병 계급이에요. (진급 기준: 시험 5번)" },
+  { name: "병장", tier: "병 · 사령부", kind: "bar", count: 4, promoExams: 7, perms: ["비사령부 시험 진행", "병 최고 계급"], desc: "사령부 병 계급 중 가장 높은 단계예요. 복잡한 고위 부담 없이 명령어와 시험 진행을 자유롭게 즐길 수 있어 인기가 많아요. (진급 기준: 시험 7번)" },
+  { name: "하사", tier: "부사관 · 사령부", kind: "chevron", count: 1, promoExams: 10, perms: ["비사령부 시험 진행", "팀요청 처리", "영창/석방 명령어"], desc: "본격적인 부사관 진입 계급이에요. 비사령부 인원들의 진급 시험을 진행하고 팀 요청과 영창/석방 업무를 맡아요. (진급 기준: 시험 10번)" },
+  { name: "중사", tier: "부사관 · 사령부", kind: "chevron", count: 2, promoExams: 13, perms: ["비사령부 시험 진행", "중견 부사관", "영창/석방 명령어"], desc: "후임 병사들을 이끌며 비사령부 진급 시험과 영창·석방 명령어를 능숙하게 다루는 중추 부사관이에요. (진급 기준: 시험 13번)" },
+  { name: "상사", tier: "부사관 · 사령부", kind: "chevron", count: 3, promoExams: 15, perms: ["비사령부 시험 진행", "상급 부사관 지휘", "영창/석방 명령어"], desc: "상급 부사관으로 후임 병·부사관을 이끌고, 비사령부 진급 시험과 영내 군기 관리를 총괄하는 베테랑이에요. (진급 기준: 시험 15번)" },
+  { name: "원사", tier: "부사관 · 사령부", kind: "wonsa", count: 3, perms: ["최고 부사관", "인사·교육 지원", "영창/석방 명령어"], desc: "부사관 계급의 정점이에요. 오랜 경력과 실적으로 부대 내 신뢰가 높고 장교 진급을 바로 앞둔 핵심 간부예요." },
+  { name: "준위", tier: "준사관 · 사령부", kind: "warrant", count: 1, perms: ["준사관 지휘", "인사·교육 지원", "영창/석방 명령어"], desc: "부사관과 장교 사이의 전문 준사관 계급이에요. 실무 경험이 탄탄해 장교 진입 바로 전 단계의 지휘 역할을 맡아요." },
+  { name: "소위", tier: "위관장교 · 사령부", kind: "diamond", count: 1, promoExams: 19, perms: ["장교 진입", "모집시험(교육사 소위~)", "스카웃(교육사 소위~)", "MP 모집시험(MP 소위~)", "영창/석방 명령어"], desc: "드디어 은빛 다이아몬드를 다는 첫 사령부 장교 계급이에요! 교육사(TDC) 소위는 일반 모집시험과 스카웃을, MP 소위는 MP 모집시험을 각각 진행할 수 있어요. (진급 기준: 시험 19번)" },
+  { name: "중위", tier: "위관장교 · 사령부", kind: "diamond", count: 2, promoExams: 23, perms: ["스카웃·팀 관리", "MP 모집시험(MP~)", "영창/석방 명령어"], desc: "실무 경험이 쌓인 중견 위관장교예요. 훈련·시험과 스카웃을 안정적으로 이끌고 하급 간부들을 지도해요. (진급 기준: 시험 23번)" },
+  { name: "대위", tier: "위관장교 · 사령부", kind: "diamond", count: 3, promoExams: 25, perms: ["상급 장교", "스카웃·시험 총괄", "영창/석방 명령어"], desc: "위관장교의 최고 계급이에요. MP·TDC에서 시험과 스카웃을 주도하고 상급 부대 작전과 인력 관리를 맡아요. (진급 기준: 시험 25번)" },
+  { name: "소령", tier: "영관장교 · 사령부", kind: "flower", count: 1, perms: ["영관급 지휘", "부대 운영·징계", "스카웃·시험 총괄"], desc: "영관장교의 시작이에요. 각 보직의 핵심 지휘관으로 부대 규칙 위반자 징계와 전반적인 운영에 참여해요." },
+  { name: "중령", tier: "영관장교 · 사령부", kind: "flower", count: 2, perms: ["고위 영관급", "부대 운영·징계", "무단영창 금지!"], desc: "사령부 고위 지휘관이에요. 강한 권한을 가진 만큼 규정을 지키는 게 중요하고, 무단영창 등 남용 시 대령에게 제재받을 수 있어요." },
+  { name: "대령", tier: "영관장교 · 사령부", kind: "flower", count: 3, perms: ["사령부 고위 지휘관", "부정행위 퇴출 권한"], desc: "장성급 바로 아래의 최고 영관장교예요. 부대 내 부정행위나 권한 남용을 감찰·퇴출하고 전체 지휘 라인을 책임져요." },
+  { name: "준장", tier: "장성급 · 수뇌부", kind: "star", count: 1, perms: ["장성급 권한", "전체 부대 관리"], desc: "별을 다는 첫 장성(원스타) 계급이에요. 육군본부·수뇌부와 맞닿아 부대 전체의 질서와 정책을 관리해요." },
+  { name: "소장", tier: "장성급 · 수뇌부", kind: "star", count: 2, perms: ["전 권한 사용 가능", "고위 수뇌부"], desc: "투스타 장성으로, 동굴부대 내 대부분의 고급 명령어와 전 부대 관리 권한을 행사할 수 있는 고위 수뇌부예요." },
+  { name: "중장", tier: "장성급 · 수뇌부", kind: "star", count: 3, perms: ["전 권한 사용 가능", "고위 수뇌부"], desc: "쓰리스타 장성으로 부대 최상위 지휘부에 속하며, 핵심 보직과 대규모 인원을 총지휘해요." },
+  { name: "대장", tier: "최고 장성 · 수뇌부", kind: "star", count: 4, perms: ["최고 계급", "전 권한 사용 가능"], desc: "포스타(별 4개) 최고 장성 계급이에요. 군 최고 지휘관으로서 동굴부대 전체를 대표하고 모든 권한을 가집니다." }
+];
+
+const NON_CMD_RANKS = [
+  { name: "민간인", tier: "비사령부 · 입대 전", kind: "noncmd", symbol: "CIV", perms: ["입대 전 시민", "군사구역 출입 제한"], desc: "아직 동굴부대에 입대하지 않은 시민 상태예요. 게이트 안쪽 군사구역은 무단 출입할 수 없고, 입대 절차를 밟으면 육군이 돼요." },
+  { name: "육군", tier: "비사령부 · 1단계", kind: "noncmd", symbol: "ARMY", perms: ["동굴부대 입대", "기초 군인"], desc: "입대 후 가장 처음 받는 기본 군인 계급이에요. 제식·점프맵 등 기초 시험을 통과하면 취사병으로 진급할 수 있어요." },
+  { name: "취사병", tier: "비사령부 · 2단계", kind: "noncmd", symbol: "COOK", perms: ["부대 취사 담당", "기본 무장 지급"], desc: "육군 다음 단계로 요리사 모자와 기본 총기를 지급받아요. 사격장·제식 시험을 거쳐 의무병으로 올라갈 수 있어요." },
+  { name: "의무병", tier: "비사령부 · 3단계", kind: "noncmd", symbol: "MED", perms: ["부상자 치료", "메드킷 지급"], desc: "아군과 자신의 체력을 회복할 수 있는 메드킷을 들고 다니며 부대 내 치료를 담당하는 보직이에요." },
+  { name: "군사경찰", tier: "비사령부 · 4단계", kind: "noncmd", symbol: "MP", perms: ["게이트 경계", "방패 지급 (비사령부)"], desc: "비사령부 군사경찰로 방패를 들고 게이트 경계를 서요. 사령부 MP와 달리 영창·어드민 명령어 권한은 아직 없어요." },
+  { name: "특수임무대", tier: "비사령부 · 5단계", kind: "noncmd", symbol: "SDT", perms: ["영내 순찰", "특수 임무 수행"], desc: "화생방 등 심화 시험을 통과해야 오를 수 있는 정예 단계예요. 영내 순찰과 레이더(침입자) 대응을 맡아요." },
+  { name: "특수전사령부", tier: "비사령부 · 6단계", kind: "noncmd", symbol: "SWC", perms: ["게이트 방어", "전투 작전 투입"], desc: "강력한 전투 보직으로 레이더와 싸우며 부대를 방어하는 핵심 전력이에요." },
+  { name: "조교", tier: "비사령부 · 7단계", kind: "noncmd", symbol: "DI", perms: ["훈련 보조", "호루라기·간단 이동"], desc: "비사령부 상위권으로 진입한 계급이에요. 호루라기와 간단한 이동 기능이 생기며 모형탑 훈련을 처음 경험해요." },
+  { name: "교관", tier: "비사령부 · 8단계", kind: "noncmd", symbol: "INS", perms: ["훈련 지도", "비사령부 상위권"], desc: "훈련 과정을 대부분 숙달한 베테랑 비사령부 인원이에요. 실수 없이 시험을 통과하며 부사관 진입을 노려요." },
+  { name: "부사관", tier: "비사령부 · 9단계", kind: "noncmd", symbol: "NCO", perms: ["비사령부 상급자", "사령부 모집시험 도전"], desc: "비사령부 최상위권에 속하며 자유롭게 활동할 수 있고, 사령부 모집시험을 노리는 실력자들이에요." },
+  { name: "장교", tier: "비사령부 · 10단계", kind: "noncmd", symbol: "OFF", perms: ["비사령부 최고 보직", "사령부 아래 단계"], desc: "비사령부 팀 중 가장 높은 자리예요! 다만 정식 사령부 계급(이등병~대장)보다는 아래 단계로, 사령부 입단을 준비하는 계급이에요." }
+];
+
+const ALL_RANKS = [...RANKS, ...NON_CMD_RANKS];
+
+const COMMANDS = [
+  { code: ";team [닉네임] [계급]", desc: "시험 통과 인원 진급" },
+  { code: ";arrest [닉네임] [사유]", desc: "위반 인원 영창 구금" },
+  { code: ";unarrest [닉네임]", desc: "영창 석방 처리" }
+];
+
+function getSaved(key, fallback) {
+  const v = localStorage.getItem(key);
+  return v !== null ? v : fallback;
+}
+
+function findRankObj(name) {
+  if (!name) return null;
+  return ALL_RANKS.find(r => r.name === name) || null;
+}
+
+function findCmdRankIndex(name) {
+  if (!name) return -1;
+  return RANKS.findIndex(r => r.name === name);
+}
+
+function getCurrentRankObj() {
+  const init = window.initialData;
+  if (init && init.ok) {
+    if (init.isCommand && init.ca && init.ca.name) {
+      const r = findRankObj(init.ca.name);
+      if (r) return r;
+    }
+    if (!init.isCommand) {
+      const savedNonCmd = localStorage.getItem("donggul_noncmd_rank");
+      if (savedNonCmd) {
+        const r = NON_CMD_RANKS.find(x => x.name === savedNonCmd);
+        if (r) return r;
+      }
+      return NON_CMD_RANKS[0]; // 민간인
+    }
+  }
+  const savedName = localStorage.getItem("donggul_rank_name");
+  if (savedName) {
+    const r = findRankObj(savedName);
+    if (r) return r;
+  }
+  return RANKS[6]; // 기본: 상사
+}
+
+function renderInsignia(rank) {
+  const gold = "#e4bd4e";
+  const silver = "#e2e8f0";
+  let shapes = "";
+
+  if (rank.kind === "bar") {
+    const gap = 11;
+    const startY = 48 - ((rank.count - 1) * gap) / 2;
+    for (let i = 0; i < rank.count; i++) {
+      const y = startY + i * gap;
+      shapes += `<rect x="18" y="${y - 3}" width="44" height="6" rx="2" fill="${gold}"/>`;
+    }
+  } else if (rank.kind === "chevron" || rank.kind === "wonsa") {
+    const startY = 42 - ((rank.count - 1) * 12) / 2;
+    for (let i = 0; i < rank.count; i++) {
+      const y = startY + i * 12;
+      shapes += `<polyline points="16,${y + 10} 40,${y - 4} 64,${y + 10}" fill="none" stroke="${gold}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`;
+    }
+    if (rank.kind === "wonsa") {
+      shapes += `<polygon points="40,58 43,66 51,66 45,71 47,79 40,74 33,79 35,71 29,66 37,66" fill="${gold}"/>`;
+    }
+  } else if (rank.kind === "warrant") {
+    shapes = `<polygon points="40,36 52,48 40,60 28,48" fill="${gold}"/>`;
+  } else if (rank.kind === "diamond") {
+    const pos = rank.count === 1 ? [48] : rank.count === 2 ? [36, 60] : [25, 48, 71];
+    pos.forEach(y => {
+      shapes += `<polygon points="40,${y - 9} 50,${y} 40,${y + 9} 30,${y}" fill="${silver}"/>`;
+    });
+  } else if (rank.kind === "flower") {
+    const pos = rank.count === 1 ? [48] : rank.count === 2 ? [34, 62] : [22, 48, 74];
+    pos.forEach(y => {
+      shapes += `<circle cx="40" cy="${y}" r="8" fill="${gold}"/><circle cx="40" cy="${y}" r="4" fill="#1d261d"/>`;
+    });
+  } else if (rank.kind === "star") {
+    const pos = rank.count === 1 ? [48] : rank.count === 2 ? [34, 62] : rank.count === 3 ? [22, 48, 74] : [15, 37, 59, 81];
+    pos.forEach(y => {
+      shapes += `<polygon points="40,${y - 9} 43,${y - 2} 50,${y - 2} 44,${y + 3} 46,${y + 10} 40,${y + 5} 34,${y + 10} 36,${y + 3} 30,${y - 2} 37,${y - 2}" fill="${silver}"/>`;
+    });
+  } else if (rank.kind === "noncmd") {
+    const color = rank.name === "민간인" ? "#94a3b8" : "#4ade80";
+    shapes = `
+      <rect x="12" y="24" width="56" height="48" rx="10" fill="none" stroke="${color}" stroke-width="3"/>
+      <text x="40" y="54" text-anchor="middle" fill="${color}" font-family="JetBrains Mono, monospace" font-size="16" font-weight="800">${rank.symbol}</text>
+    `;
+  }
+
+  return `<svg viewBox="0 0 80 96" width="76" height="92" xmlns="http://www.w3.org/2000/svg">${shapes}</svg>`;
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => el.classList.remove("show"), 1800);
+}
+
+function applyLiveData(data, silent) {
+  if (!data || !data.ok) {
+    if (!silent && data && data.error) showToast(data.error);
+    return;
+  }
+  window.initialData = data;
+  if (data.username) localStorage.setItem("donggul_roblox_user", data.username);
+  if (data.displayName) localStorage.setItem("donggul_display_name", data.displayName);
+
+  if (data.detectedUnit) {
+    localStorage.setItem("donggul_unit", data.detectedUnit);
+  }
+  if (data.isCommand) {
+    if (data.ca && data.ca.name) {
+      localStorage.setItem("donggul_rank_name", data.ca.name);
+    }
+  } else {
+    localStorage.setItem("donggul_unit", "NONCMD");
+    localStorage.setItem("donggul_rank_name", "민간인");
+  }
+
+  if (data.ca && data.ca.raw) {
+    localStorage.setItem("donggul_ca_raw", data.ca.raw);
+  } else {
+    localStorage.setItem("donggul_ca_raw", "비사령부 · 미가입");
+  }
+
+  render();
+  if (!silent && data.ca) {
+    showToast(`동기화 완료: ${data.ca.name} (${data.displayName})`);
+  }
+}
+
+// ── 로블록스 공개 API 직접 조회 (백엔드 없이 브라우저에서 바로) ──
+const CA_GROUP_ID = 562593164;
+const TDC_GROUP_ID = 724594083;
+const CAVEFUL_GROUP_ID = 8485983;
+const USERS_PROXY = "https://users.roproxy.com";
+const GROUPS_PROXY = "https://groups.roproxy.com";
+
+function parseRankName(roleName) {
+  const name = String(roleName || "");
+  if (name.includes("[") && name.includes("]")) {
+    return name.split("[")[1].split("]")[0].trim();
+  }
+  return name.split("|")[0].trim();
+}
+
+async function fetchJson(url, options) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 12000);
+  try {
+    const res = await fetch(url, Object.assign({ cache: "no-store", signal: ctrl.signal }, options || {}));
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    return await res.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function readJson(key, fallback) {
+  try {
+    const v = JSON.parse(localStorage.getItem(key) || "null");
+    return v === null ? fallback : v;
+  } catch (e) {
+    return fallback;
+  }
+}
+
+// 닉네임 → 유저 정보 (한 번 찾은 id는 저장해 두고 다시 쓰지 않아요)
+async function resolveUser(username) {
+  const clean = String(username || "").trim().replace(/^@/, "");
+  if (!clean) return null;
+  const cache = readJson("donggul_uid_cache", {});
+  const hit = cache[clean.toLowerCase()];
+  if (hit && hit.id) return hit;
+
+  let found = null;
+  try {
+    // text/plain 으로 보내면 CORS 사전요청(preflight) 없이 바로 전송돼요
+    const data = await fetchJson(USERS_PROXY + "/v1/usernames/users", {
+      method: "POST",
+      headers: { "Content-Type": "text/plain" },
+      body: JSON.stringify({ usernames: [clean], excludeBannedUsers: false })
+    });
+    found = ((data && data.data) || [])[0] || null;
+  } catch (e) {
+    found = null;
+  }
+  if (!found) {
+    // POST가 막힌 환경이면 검색 API로 한 번 더
+    try {
+      const s = await fetchJson(USERS_PROXY + "/v1/users/search?keyword=" + encodeURIComponent(clean) + "&limit=10");
+      found = ((s && s.data) || []).find(u => String(u.name || "").toLowerCase() === clean.toLowerCase()) || null;
+    } catch (e) {
+      found = null;
+    }
+  }
+  if (!found) return null;
+
+  const entry = { id: found.id, name: found.name || clean, displayName: found.displayName || found.name || clean };
+  cache[clean.toLowerCase()] = entry;
+  try { localStorage.setItem("donggul_uid_cache", JSON.stringify(cache)); } catch (e) {}
+  return entry;
+}
+
+// app.py 의 lookup_roblox() 와 같은 판정 로직
+async function lookupRoblox(username) {
+  const user = await resolveUser(username);
+  if (!user) return { ok: false, username: String(username || "").trim(), error: "유저를 찾을 수 없어요" };
+
+  const gRes = await fetchJson(GROUPS_PROXY + "/v2/users/" + user.id + "/groups/roles");
+
+  let caRole = null, tdcRole = null, mpRole = null, ipssfRole = null, cavefulMember = false;
+
+  ((gRes && gRes.data) || []).forEach(item => {
+    const grp = item.group || {};
+    const gid = grp.id;
+    const gname = String(grp.name || "").toUpperCase();
+    const role = item.role || {};
+    const roleName = role.name || "";
+    const rank = role.rank || 0;
+
+    if (gid === CA_GROUP_ID) {
+      caRole = { raw: roleName, name: parseRankName(roleName), rank: rank };
+    } else if (gid === TDC_GROUP_ID || (gname.includes("CA |") && (gname.includes("TRAINING") || gname.includes("TDC")))) {
+      tdcRole = { raw: roleName, rank: rank };
+    } else if ((gname.includes("CA |") || gname.includes("CAVE")) && (gname.includes("MILITARY POLICE") || gname.includes("MP") || gname.includes("군사경찰"))) {
+      mpRole = { raw: roleName, rank: rank };
+    } else if ((gname.includes("CA |") || gname.includes("CAVE")) && (gname.includes("IPSSF") || gname.includes("국제평화"))) {
+      ipssfRole = { raw: roleName, rank: rank };
+    } else if (gid === CAVEFUL_GROUP_ID) {
+      cavefulMember = true;
+    }
+  });
+
+  const isCommand = caRole !== null && caRole.rank >= 2;
+  let detectedUnit;
+  if (!isCommand) {
+    detectedUnit = "NONCMD";
+  } else if (mpRole) {
+    detectedUnit = "MP";
+  } else if (tdcRole) {
+    detectedUnit = "TDC";
+  } else if (ipssfRole) {
+    detectedUnit = "IPSSF";
+  } else {
+    detectedUnit = "CA";
+  }
+
+  if (!isCommand) {
+    if (caRole) {
+      caRole = { raw: "비사령부 · " + caRole.raw, name: "민간인", rank: caRole.rank };
+    } else {
+      caRole = { raw: cavefulMember ? "비사령부 · Caveful 멤버" : "비사령부 · 미가입", name: "민간인", rank: 0 };
+    }
+  }
+
+  return {
+    ok: true,
+    username: user.name,
+    displayName: user.displayName,
+    userId: user.id,
+    isCommand: isCommand,
+    detectedUnit: detectedUnit,
+    ca: caRole,
+    tdc: tdcRole,
+    mp: mpRole,
+    ipssf: ipssfRole
+  };
+}
+
+let liveBusy = false;
+
+async function syncLive(silent) {
+  if (liveBusy) return;
+  liveBusy = true;
+  const btn = document.getElementById("syncBtn");
+  const txt = document.getElementById("syncText");
+  btn.classList.add("loading");
+  txt.textContent = "조회 중...";
+  try {
+    const user = getSaved("donggul_roblox_user", "UnityLollipop0310");
+    const data = await lookupRoblox(user);
+    applyLiveData(data, silent);
+  } catch (err) {
+    if (!silent) showToast("동기화 실패 · 잠시 후 다시 시도해 주세요");
+  } finally {
+    liveBusy = false;
+    btn.classList.remove("loading");
+    txt.textContent = "실시간 동기화";
+  }
+}
+
+function todayKST() {
+  const now = new Date();
+  const kst = new Date(now.getTime() + 9 * 60 * 60 * 1000);
+  return kst.toISOString().slice(0, 10);
+}
+
+function syncDailyReset() {
+  const today = todayKST();
+  const lastDate = localStorage.getItem("donggul_last_date");
+  if (!lastDate) {
+    // 최초 적용: 기존 오늘 수치를 총 기록에도 이어줌
+    const curE = parseInt(getSaved("donggul_exams_count", "0"), 10) || 0;
+    const curA = parseInt(getSaved("donggul_arrests_count", "0"), 10) || 0;
+    if (localStorage.getItem("donggul_total_exams") === null) {
+      localStorage.setItem("donggul_total_exams", String(curE));
+    }
+    if (localStorage.getItem("donggul_total_arrests") === null) {
+      localStorage.setItem("donggul_total_arrests", String(curA));
+    }
+    localStorage.setItem("donggul_last_date", today);
+    return;
+  }
+  if (lastDate !== today) {
+    localStorage.setItem("donggul_exams_count", "0");
+    localStorage.setItem("donggul_arrests_count", "0");
+    localStorage.setItem("donggul_last_date", today);
+  }
+}
+
+function render() {
+  syncDailyReset();
+  const init = window.initialData;
+  const unitId = getSaved("donggul_unit", "TDC");
+  const rank = getCurrentRankObj();
+  const cmdRankIdx = findCmdRankIndex(rank.name);
+  const nonCmdIdx = NON_CMD_RANKS.findIndex(r => r.name === rank.name);
+  const robloxUser = getSaved("donggul_roblox_user", (init && init.username) || "UnityLollipop0310");
+  const displayName = getSaved("donggul_display_name", (init && init.displayName) || "kitsune");
+  const caRaw = (init && init.ca && init.ca.raw) || getSaved("donggul_ca_raw", "[상사] | Master Sergeant");
+  if (init && init.ca && init.ca.raw) localStorage.setItem("donggul_ca_raw", init.ca.raw);
+  const exams = parseInt(getSaved("donggul_exams_count", "0"), 10) || 0;
+  const arrests = parseInt(getSaved("donggul_arrests_count", "0"), 10) || 0;
+  const totalExams = parseInt(getSaved("donggul_total_exams", "0"), 10) || 0;
+  const totalArrests = parseInt(getSaved("donggul_total_arrests", "0"), 10) || 0;
+
+  const unit = UNITS.find(u => u.id === unitId) || UNITS[0];
+
+  document.getElementById("unitLabel").textContent = unit.label;
+  document.getElementById("unitLogoBadge").src = unit.logo;
+  document.getElementById("insigniaBox").innerHTML = renderInsignia(rank);
+  document.getElementById("rankName").textContent = rank.name;
+  document.getElementById("tierTag").textContent = rank.tier;
+  document.getElementById("soldierName").textContent = displayName;
+  document.getElementById("robloxSub").textContent = `@${robloxUser}`;
+  document.getElementById("tdcRoleLine").textContent = caRaw;
+  document.getElementById("progressText").textContent = cmdRankIdx >= 0
+    ? `${cmdRankIdx + 1} / ${RANKS.length}단계`
+    : `비사령부 (${rank.name})`;
+
+  const filteredPerms = rank.perms.filter(p => {
+    if (p.includes("MP 모집시험")) return unit.id === "MP";
+    if (p.includes("교육사 소위") || p.includes("스카웃")) return unit.id === "TDC";
+    return true;
+  }).map(p => {
+    if (p.includes("MP 모집시험")) return "MP 모집시험 가능";
+    if (p === "모집시험(교육사 소위~)") return "모집시험 가능";
+    if (p === "스카웃(교육사 소위~)") return "스카웃 가능";
+    return p;
+  });
+
+  document.getElementById("permsBox").innerHTML = filteredPerms
+    .map((p, idx) => `<span class="perm-chip ${idx === filteredPerms.length - 1 && p.includes("금지") ? "warn" : ""}">${p}</span>`)
+    .join("");
+
+  document.getElementById("unitGrid").innerHTML = UNITS.map(u =>
+    `<div class="unit-btn ${u.id === unit.id ? "active" : ""}" data-unit="${u.id}" style="${u.id === 'NONCMD' ? 'flex: 1 1 100%;' : ''}">
+      <img class="unit-mini-logo" src="${u.logo}" alt="">
+      <span>${u.label}</span>
+    </div>`
+  ).join("");
+
+  document.getElementById("ladder").innerHTML = RANKS.map((r, i) => {
+    const cls = i === cmdRankIdx ? "current" : (cmdRankIdx >= 0 && i < cmdRankIdx) ? "passed" : "";
+    const sub = r.promoExams ? `<div style="font-size:10px;opacity:0.78;margin-top:2px;">시험 ${r.promoExams}번</div>` : "";
+    return `<button class="rank-item ${cls}" data-idx="${i}" type="button">${r.name}${sub}</button>`;
+  }).join("");
+
+  document.getElementById("nonCmdLadder").innerHTML = NON_CMD_RANKS.map((r, i) => {
+    const cls = i === nonCmdIdx ? "current" : (nonCmdIdx >= 0 && i < nonCmdIdx) ? "passed" : "";
+    return `<button class="rank-item ${cls}" data-noncmd="${r.name}" type="button">${r.name}</button>`;
+  }).join("");
+
+  document.getElementById("examCount").textContent = exams;
+  document.getElementById("arrestCount").textContent = arrests;
+  document.getElementById("totalExamCount").textContent = totalExams;
+  document.getElementById("totalArrestCount").textContent = totalArrests;
+
+  const prevRankKey = "donggul_last_rank_v2_" + (robloxUser || "default");
+  const prevRank = getSaved(prevRankKey, "");
+  if (rank.name && prevRank && prevRank !== rank.name) {
+    localStorage.setItem("donggul_promo_exams", "0");
+    showToast(`🎉 ${rank.name} 진급! 시험 게이지 초기화됨`);
+  }
+  if (rank.name) {
+    localStorage.setItem(prevRankKey, rank.name);
+  }
+
+  // 현재 계급에서 진급하기 위한 시험 게이지
+  const curRankGoal = cmdRankIdx >= 0 ? RANKS[cmdRankIdx] : null;
+  const promoCard = document.getElementById("promoCard");
+  if (curRankGoal && curRankGoal.promoExams) {
+    promoCard.style.display = "flex";
+    const curPromo = parseInt(getSaved("donggul_promo_exams", "0"), 10) || 0;
+    const goal = curRankGoal.promoExams;
+    const pct = Math.min(100, Math.round((curPromo / goal) * 100));
+    document.getElementById("promoGoalLabel").textContent = `${curRankGoal.name} 진급 목표 (${goal}번)`;
+    document.getElementById("promoRatio").textContent = `${curPromo} / ${goal}`;
+    document.getElementById("promoBar").style.width = `${pct}%`;
+    const resetBtn = document.getElementById("promoResetBtn");
+    if (curPromo >= goal) {
+      document.getElementById("promoHint").textContent = `🎉 ${curRankGoal.name} ${goal}번 달성! 진급하면 자동 초기화돼요`;
+      resetBtn.textContent = "달성! 0으로 초기화";
+      resetBtn.style.background = "var(--green)";
+      resetBtn.style.color = "#08140d";
+      resetBtn.style.borderColor = "var(--green)";
+    } else {
+      document.getElementById("promoHint").textContent = `다음 진급까지 ${goal - curPromo}번 남았어요`;
+      resetBtn.textContent = "초기화";
+      resetBtn.style.background = "";
+      resetBtn.style.color = "";
+      resetBtn.style.borderColor = "";
+    }
+  } else {
+    promoCard.style.display = "none";
+  }
+
+  const inspectName = sessionStorage.getItem("donggul_inspect_rank") || rank.name;
+  const detailRank = findRankObj(inspectName) || rank;
+  document.getElementById("detailInsignia").innerHTML = renderInsignia(detailRank).replace('width="76" height="92"', 'width="44" height="52"');
+  document.getElementById("detailName").textContent = detailRank.name;
+  document.getElementById("detailTier").textContent = detailRank.tier;
+  document.getElementById("detailDesc").textContent = detailRank.desc;
+}
+
+document.getElementById("ladder").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-idx]");
+  if (!btn) return;
+  const r = RANKS[Number(btn.dataset.idx)];
+  if (!r) return;
+  sessionStorage.setItem("donggul_inspect_rank", r.name);
+  render();
+});
+
+document.getElementById("nonCmdLadder").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-noncmd]");
+  if (!btn) return;
+  sessionStorage.setItem("donggul_inspect_rank", btn.dataset.noncmd);
+  const init = window.initialData;
+  if (!init || !init.isCommand) {
+    localStorage.setItem("donggul_noncmd_rank", btn.dataset.noncmd);
+  }
+  render();
+});
+
+document.getElementById("syncBtn").addEventListener("click", () => syncLive(false));
+document.getElementById("refreshNowBtn").addEventListener("click", () => syncLive(false));
+
+document.getElementById("soldierName").addEventListener("click", () => {
+  const ed = document.getElementById("nameEditor");
+  const inp = document.getElementById("nameInput");
+  inp.value = getSaved("donggul_roblox_user", "UnityLollipop0310");
+  ed.classList.toggle("open");
+  if (ed.classList.contains("open")) inp.focus();
+});
+
+document.getElementById("saveNameBtn").addEventListener("click", () => {
+  const val = document.getElementById("nameInput").value.trim();
+  if (val) {
+    localStorage.setItem("donggul_roblox_user", val);
+    syncLive(false);
+  }
+  document.getElementById("nameEditor").classList.remove("open");
+});
+
+function adjustCount(todayKey, totalKey, delta) {
+  syncDailyReset();
+  const cur = parseInt(getSaved(todayKey, "0"), 10) || 0;
+  const next = Math.max(0, cur + delta);
+  const actualDelta = next - cur;
+  localStorage.setItem(todayKey, String(next));
+
+  const totCur = parseInt(getSaved(totalKey, "0"), 10) || 0;
+  const totNext = Math.max(0, totCur + actualDelta);
+  localStorage.setItem(totalKey, String(totNext));
+
+  if (todayKey === "donggul_exams_count" && actualDelta !== 0) {
+    const pCur = parseInt(getSaved("donggul_promo_exams", "0"), 10) || 0;
+    const rankName = getSaved("donggul_rank_name", "상사");
+    const curGoalObj = RANKS.find(r => r.name === rankName);
+    const goal = curGoalObj && curGoalObj.promoExams ? curGoalObj.promoExams : 0;
+    let pNext = Math.max(0, pCur + actualDelta);
+    if (goal > 0 && actualDelta > 0 && pCur >= goal) {
+      pNext = 0;
+      showToast("목표 달성 완료! 시험 게이지 0으로 초기화됨");
+    }
+    localStorage.setItem("donggul_promo_exams", String(pNext));
+  }
+  render();
+}
+
+document.getElementById("promoPlus").addEventListener("click", () => {
+  const cur = parseInt(getSaved("donggul_promo_exams", "0"), 10) || 0;
+  const rankName = getSaved("donggul_rank_name", "상사");
+  const curGoalObj = RANKS.find(r => r.name === rankName);
+  const goal = curGoalObj && curGoalObj.promoExams ? curGoalObj.promoExams : 0;
+  if (goal > 0 && cur >= goal) {
+    localStorage.setItem("donggul_promo_exams", "0");
+    showToast("목표 달성 완료! 시험 게이지 0으로 초기화됨");
+  } else {
+    localStorage.setItem("donggul_promo_exams", String(cur + 1));
+  }
+  render();
+});
+
+document.getElementById("promoMinus").addEventListener("click", () => {
+  const cur = parseInt(getSaved("donggul_promo_exams", "0"), 10) || 0;
+  localStorage.setItem("donggul_promo_exams", String(Math.max(0, cur - 1)));
+  render();
+});
+
+document.getElementById("promoResetBtn").addEventListener("click", () => {
+  localStorage.setItem("donggul_promo_exams", "0");
+  render();
+  showToast("진급 시험 카운트 초기화됨");
+});
+
+document.getElementById("examPlus").addEventListener("click", () => adjustCount("donggul_exams_count", "donggul_total_exams", 1));
+document.getElementById("examMinus").addEventListener("click", () => adjustCount("donggul_exams_count", "donggul_total_exams", -1));
+document.getElementById("arrestPlus").addEventListener("click", () => adjustCount("donggul_arrests_count", "donggul_total_arrests", 1));
+document.getElementById("arrestMinus").addEventListener("click", () => adjustCount("donggul_arrests_count", "donggul_total_arrests", -1));
+
+document.getElementById("cmdList").innerHTML = COMMANDS.map(c =>
+  `<div class="cmd-row">
+    <span class="cmd-code">${c.code}</span>
+    <span class="cmd-desc">${c.desc}</span>
+  </div>`
+).join("");
+
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) {
+    syncLive(true);
+    syncWatch(true);
+  }
+});
+
+// 친구/부대원 실시간 진급 감시
+function getWatchList() {
+  try {
+    const arr = JSON.parse(localStorage.getItem("donggul_watch_list") || "[]");
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveWatchList(arr) {
+  localStorage.setItem("donggul_watch_list", JSON.stringify(arr.slice(0, 8)));
+}
+
+function getWatchCache() {
+  try {
+    return JSON.parse(localStorage.getItem("donggul_watch_cache") || "{}");
+  } catch (e) {
+    return {};
+  }
+}
+
+function renderWatch(items) {
+  const list = getWatchList();
+  const box = document.getElementById("watchList");
+  const cache = getWatchCache();
+  if (!list.length) {
+    box.innerHTML = `<div style="font-size:12px; color:var(--muted);">아직 등록된 친구가 없어요. 닉네임을 추가하면 진급할 때 바로 알려 드릴게요!</div>`;
+    return;
+  }
+  const map = {};
+  (items || []).forEach(it => { map[it.username.toLowerCase()] = it; });
+
+  box.innerHTML = list.map(u => {
+    const info = map[u.toLowerCase()] || cache[u.toLowerCase()];
+    const rankLabel = info && info.ok ? info.rankName : (info && info.error ? "조회 실패" : "확인 중...");
+    const disp = info && info.ok ? `${info.displayName} (@${info.username})` : u;
+    const isCmd = info && info.ok && info.isCommand;
+    return `<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 11px; border-radius:10px; background:var(--surface-2); border:1px solid var(--border);">
+      <div style="min-width:0; flex:1; cursor:pointer;" class="watch-select" data-user="${u}">
+        <div style="font-size:13px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${disp}</div>
+      </div>
+      <span style="font-size:12px; font-weight:800; padding:3px 9px; border-radius:8px; background:${isCmd ? 'var(--gold-dim)' : 'rgba(128,128,128,0.16)'}; color:${isCmd ? 'var(--gold)' : 'var(--muted)'};">${rankLabel}</span>
+      <button class="mini-btn watch-del" data-user="${u}" type="button" style="width:26px; height:26px; font-size:13px;">×</button>
+    </div>`;
+  }).join("");
+
+  box.querySelectorAll(".watch-del").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const target = btn.dataset.user.toLowerCase();
+      saveWatchList(getWatchList().filter(x => x.toLowerCase() !== target));
+      renderWatch();
+    });
+  });
+
+  box.querySelectorAll(".watch-select").forEach(el => {
+    el.addEventListener("click", () => {
+      localStorage.setItem("donggul_roblox_user", el.dataset.user);
+      syncLive(false);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  });
+}
+
+let watchBusy = false;
+
+async function syncWatch(silent) {
+  const list = getWatchList().slice(0, 8);
+  if (!list.length) {
+    renderWatch([]);
+    return;
+  }
+  if (watchBusy) return;
+  watchBusy = true;
+  try {
+    const items = [];
+    for (const name of list) {
+      try {
+        const res = await lookupRoblox(name);
+        if (res.ok) {
+          items.push({
+            ok: true,
+            username: res.username,
+            displayName: res.displayName,
+            rankName: res.ca.name,
+            rankRaw: res.ca.raw,
+            isCommand: res.isCommand
+          });
+        } else {
+          items.push({ ok: false, username: name, error: res.error || "조회 실패" });
+        }
+      } catch (e) {
+        items.push({ ok: false, username: name, error: "조회 실패" });
+      }
+    }
+    const data = { ok: true, items: items };
+
+    const cache = getWatchCache();
+    const alerts = [];
+    (data.items || []).forEach(it => {
+      if (!it.ok) return;
+      const key = it.username.toLowerCase();
+      const prev = cache[key];
+      if (prev && prev.ok && prev.rankName && prev.rankName !== it.rankName) {
+        alerts.push(`🎉 ${it.displayName}(@${it.username}): ${prev.rankName} → ${it.rankName} 진급!`);
+        showToast(`🎉 ${it.displayName} 님 ${it.rankName} 진급!`);
+      }
+      cache[key] = it;
+    });
+    localStorage.setItem("donggul_watch_cache", JSON.stringify(cache));
+
+    if (alerts.length) {
+      const ab = document.getElementById("watchAlertBox");
+      ab.style.display = "block";
+      ab.textContent = alerts.join(" / ");
+    }
+    renderWatch(data.items);
+  } catch (e) {
+    if (!silent) showToast("친구 조회 실패");
+  } finally {
+    watchBusy = false;
+  }
+}
+
+document.getElementById("watchAddBtn").addEventListener("click", () => {
+  const inp = document.getElementById("watchInput");
+  const u = inp.value.trim();
+  if (!u) return;
+  const list = getWatchList();
+  if (!list.some(x => x.toLowerCase() === u.toLowerCase())) {
+    if (list.length >= 8) {
+      showToast("최대 8명까지 등록 가능해요");
+      return;
+    }
+    list.push(u);
+    saveWatchList(list);
+  }
+  inp.value = "";
+  renderWatch();
+  syncWatch(false);
+});
+
+setInterval(() => {
+  if (!document.hidden) syncLive(true);
+}, 5000);
+
+setInterval(() => {
+  if (!document.hidden) syncWatch(true);
+}, 15000);
+
+render();
+renderWatch();
+syncLive(true);
+syncWatch(true);
+</script>
+</body>
+</html>
